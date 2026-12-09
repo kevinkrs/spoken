@@ -48,7 +48,7 @@ export function Recorder({ onCreateNote }: RecorderProps) {
         </div>
       </header>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-3">
           <span
             className={`inline-flex h-3 w-3 items-center justify-center ${
@@ -73,7 +73,7 @@ export function Recorder({ onCreateNote }: RecorderProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center gap-2 self-end sm:self-auto lg:self-end">
           <label className="sr-only" htmlFor="note-template">
             Note template
           </label>
