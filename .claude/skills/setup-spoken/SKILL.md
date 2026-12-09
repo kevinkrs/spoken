@@ -1,6 +1,7 @@
 ---
 name: setup-spoken
 description: Set up a new Spoken instance (Supabase backend, process-note function, model provider, web client) on a hosted Supabase project or a fully local stack. Use when the user wants to install, self-host, configure or deploy Spoken.
+disable-model-invocation: true
 ---
 
 Walk the user through a working Spoken instance: a signed-in user records a note and gets a structured result back. Run the steps in order; each ends on its **Done when** line.
