@@ -18,6 +18,25 @@ function numberEnv(name: string, fallback: number): number {
   return value
 }
 
+/** Reads the body as text up to maxBytes; returns null and cancels the stream once it passes the cap. */
+async function readCapped(req: Request, maxBytes: number): Promise<string | null> {
+  if (!req.body) return ""
+  const reader = req.body.getReader()
+  const decoder = new TextDecoder()
+  let text = ""
+  let size = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    size += value.byteLength
+    if (size > maxBytes) {
+      await reader.cancel()
+      return null
+    }
+    text += decoder.decode(value, { stream: true })
+  }
+}
+
 export async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS })
 
@@ -30,17 +49,21 @@ export async function handler(req: Request): Promise<Response> {
     if (authError || !user) return json({ error: "Unauthorized" }, 401)
 
     const maxBytes = numberEnv("MAX_AUDIO_MB", 10) * 1024 * 1024
-    // Without a declared length the body would be read in full before any size check.
-    const contentLength = req.headers.get("Content-Length")
-    if (!contentLength || !/^\d+$/.test(contentLength)) {
-      return json({ error: "Content-Length required" }, 411)
-    }
     // Base64 adds a third; reject oversized bodies before parsing them.
-    if (Number(contentLength) > maxBytes * 1.4) {
+    const maxBodyBytes = maxBytes * 1.4
+    if (Number(req.headers.get("Content-Length") ?? 0) > maxBodyBytes) {
       return json({ error: "Audio too large" }, 413)
     }
+    // Content-Length can be missing (chunked) or lie, so the read itself stops at the cap.
+    const text = await readCapped(req, maxBodyBytes)
+    if (text === null) return json({ error: "Audio too large" }, 413)
 
-    const body = await req.json().catch(() => null)
+    let body
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
     const { audio_base64, mime_type, template = "todo" } = body ?? {}
     if (typeof audio_base64 !== "string" || !audio_base64 || typeof mime_type !== "string") {
       return json({ error: "Missing required fields" }, 400)

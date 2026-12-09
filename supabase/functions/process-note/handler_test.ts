@@ -87,39 +87,51 @@ Deno.test("rejects oversized audio", async () => {
   }
 })
 
-Deno.test("rejects a body without Content-Length before reading it", async () => {
-  const rpcCalls = stubFetch(1)
-  let pulled = false
-  const stream = new ReadableStream<Uint8Array>({
+/** A body with no Content-Length, served in chunks on demand. Counts the bytes pulled. */
+function streamRequest(chunks: () => Uint8Array | null) {
+  const pulled = { bytes: 0 }
+  const body = new ReadableStream<Uint8Array>({
     pull(controller) {
-      pulled = true
-      controller.enqueue(new TextEncoder().encode(JSON.stringify(validBody)))
-      controller.close()
+      const chunk = chunks()
+      if (!chunk) return controller.close()
+      pulled.bytes += chunk.byteLength
+      controller.enqueue(chunk)
     },
   }, { highWaterMark: 0 })
+  const req = new Request("http://localhost/process-note", { method: "POST", headers: { Authorization: "Bearer jwt" }, body })
+  return { req, pulled }
+}
+
+Deno.test("processes a stream body without Content-Length", async () => {
+  stubFetch(1)
+  const bytes = new TextEncoder().encode(JSON.stringify(validBody))
+  let offset = 0
+  const { req } = streamRequest(() => {
+    if (offset >= bytes.length) return null
+    const chunk = bytes.slice(offset, offset + 16)
+    offset += 16
+    return chunk
+  })
   try {
-    const res = await handler(
-      new Request("http://localhost/process-note", {
-        method: "POST",
-        headers: { Authorization: "Bearer jwt" },
-        body: stream,
-      }),
-    )
-    assertEquals(res.status, 411)
-    assertEquals(pulled, false)
-    assertEquals(rpcCalls.length, 0)
+    const res = await handler(req)
+    assertEquals(res.status, 200)
+    assertEquals(await res.json(), { title: "T", structured_transcript: "- milk" })
   } finally {
     globalThis.fetch = realFetch
   }
 })
 
-Deno.test("rejects a non-numeric Content-Length", async () => {
-  stubFetch(1)
+Deno.test("stops reading a stream body without Content-Length at the cap", async () => {
+  const rpcCalls = stubFetch(1)
+  const chunkSize = 64 * 1024
+  const cap = 1 * 1024 * 1024 * 1.4 // MAX_AUDIO_MB=1 plus base64 overhead
+  // Endless body: only the cap can stop the read.
+  const { req, pulled } = streamRequest(() => new Uint8Array(chunkSize).fill(65))
   try {
-    const req = request(validBody)
-    req.headers.set("Content-Length", "abc")
     const res = await handler(req)
-    assertEquals(res.status, 411)
+    assertEquals(res.status, 413)
+    assertEquals(pulled.bytes <= cap + chunkSize, true, `pulled ${pulled.bytes}`)
+    assertEquals(rpcCalls.length, 0)
   } finally {
     globalThis.fetch = realFetch
   }
