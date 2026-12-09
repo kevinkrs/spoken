@@ -80,6 +80,7 @@ bun install && bun run dev                                   # http://localhost:
 
 Create a user in Studio (`http://127.0.0.1:54323`, Authentication > Users), or set `VITE_ENABLE_SIGNUP=true` and sign up.
 After editing `supabase/functions/.env`, restart the stack or run `supabase functions serve process-note --env-file supabase/functions/.env`.
+After pulling new migrations, run `supabase migration up`; it keeps your data. `supabase db reset` starts from a clean slate and wipes all local data.
 
 **Hosted:**
 

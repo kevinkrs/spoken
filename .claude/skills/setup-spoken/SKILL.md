@@ -49,7 +49,7 @@ Check each with `--version` and report what is missing; the user installs it.
 
 ### Local
 
-1. `supabase start`. The first start applies `supabase/migrations/`. Later migration changes need `supabase db reset`, which wipes local data; ask first.
+1. `supabase start`. The first start applies `supabase/migrations/`. New migrations later: `supabase migration up` applies the pending ones and keeps data. Use `supabase db reset` only when the user wants a clean slate: it wipes all local data, so ask first.
 2. `supabase status`: note **Project URL** and the **Publishable** key for step 5.
 
 ### Hosted
