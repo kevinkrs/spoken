@@ -132,13 +132,13 @@ Function tests (Deno):
 cd supabase/functions && deno test --allow-env --no-lock process-note/
 ```
 
-CI (`.github/workflows/ci.yml`) runs on every push and pull request: typecheck, lint and build with bun, and `deno test` in `supabase/functions`.
+CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests: lint and build (with typecheck) with bun, and `deno check` plus `deno test` in `supabase/functions`.
 
 ## Security
 
 - **Server-owned prompts.** The client sends a template id; unknown ids get 400. Provider keys exist only as function secrets.
-- **Quota.** Every request is counted before the model is called. Over `DAILY_NOTE_LIMIT` returns 429. The limit is per account, not a total: more accounts mean more notes. Users can read their own `token_usage` rows but not write them.
-- **Input limits.** Audio over `MAX_AUDIO_MB` returns 413; a non-`audio/*` type returns 415.
+- **Quota.** Every request is counted before the model is called. Over `DAILY_NOTE_LIMIT` returns 429. The limit is per account, not a total: more accounts mean more notes. A note that fails to process gives its count back. Users can read their own `token_usage` rows but not write them.
+- **Input limits.** A request without a valid `Content-Length` returns 411, before the body is read. Audio over `MAX_AUDIO_MB` returns 413; a non-`audio/*` type returns 415.
 - **Sign-up form hidden by default.** `VITE_ENABLE_SIGNUP=false` only hides the form. The real gate is the Supabase Auth setting "Allow new users to sign up": turn it off on a hosted project (new projects have it on) unless you want open signup. Anyone with the publishable key can call the signup API.
 - **Errors.** Provider error bodies are logged server-side; the client gets a short generic message.
 - **Audio is not stored.** The function processes it in memory; only the note text is saved.
