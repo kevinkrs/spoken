@@ -27,5 +27,4 @@ jobs:
       - uses: actions/checkout@v7
       - uses: denoland/setup-deno@v2
       - run: deno check process-note/index.ts
-      # --permit-no-files: deno test exits non-zero when no test files exist yet
-      - run: deno test --allow-env --no-lock --permit-no-files
+      - run: deno test --allow-env --no-lock
