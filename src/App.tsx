@@ -1,4 +1,5 @@
-import { AuthProvider, useAuth } from './auth/AuthProvider'
+import { AuthProvider } from './auth/AuthProvider'
+import { useAuth } from './auth/useAuth'
 import { LoginScreen } from './auth/LoginScreen'
 import { Recorder } from './components/Recorder'
 import { NoteList } from './components/NoteList'
