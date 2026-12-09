@@ -150,11 +150,12 @@ Deno.test("rejects a declared Content-Length over the limit", async () => {
   }
 })
 
-Deno.test("rejects requests over the daily limit", async () => {
-  stubFetch(3)
+Deno.test("rejects requests over the daily limit and gives the slot back", async () => {
+  const rpcCalls = stubFetch(3)
   try {
     const res = await handler(request(validBody))
     assertEquals(res.status, 429)
+    assertEquals(rpcCalls.map((c) => [c.p_requests, c.p_period]), [[1, rpcCalls[0].p_period], [-1, rpcCalls[0].p_period]])
   } finally {
     globalThis.fetch = realFetch
   }

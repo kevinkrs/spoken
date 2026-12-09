@@ -90,17 +90,24 @@ export async function handler(req: Request): Promise<Response> {
         p_output_tokens: outputTokens,
       })
 
+    // Best effort: gives back the slot taken by a request that produced no note.
+    const refund = async () => {
+      const { error } = await usage(-1, 0, 0)
+      if (error) console.error("Failed to refund note quota:", error)
+    }
+
     const { data: count, error: quotaError } = await usage(1, 0, 0)
     if (quotaError) throw quotaError
-    if (count > limit) return json({ error: "Daily note limit reached" }, 429)
+    if (count > limit) {
+      await refund()
+      return json({ error: "Daily note limit reached" }, 429)
+    }
 
     let result
     try {
       result = await processNote({ base64: audio_base64, mimeType: mime_type }, TEMPLATES[template])
     } catch (err) {
-      // Give the quota back so a failing provider or bad config does not burn the daily limit.
-      const { error: refundError } = await usage(-1, 0, 0)
-      if (refundError) console.error("Failed to refund note quota:", refundError)
+      await refund()
       throw err
     }
 
