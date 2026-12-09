@@ -63,7 +63,13 @@ Check each with `--version` and report what is missing; the user installs it.
 
 ## 4. Function secrets
 
-1. `cp supabase/functions/.env.example supabase/functions/.env`. Set `LLM_PROVIDER`; empty values count as unset. The user fills the secret values. Service account JSON goes on one line: `jq -c . key.json`, wrapped in single quotes.
+1. `cp supabase/functions/.env.example supabase/functions/.env`. Set `LLM_PROVIDER`; empty values count as unset. The user fills the secret values. Vertex service account key: the user keeps `key.json` outside the repo, deletes the empty `GOOGLE_SERVICE_ACCOUNT_KEY=` line, and runs this themselves, so the key goes straight into the file and never into the chat:
+
+   ```sh
+   printf "GOOGLE_SERVICE_ACCOUNT_KEY='%s'\n" "$(jq -c . /path/outside/repo/key.json)" >> supabase/functions/.env
+   ```
+
+   Never run `jq`, `cat` or anything else that prints the key or the filled `.env` file.
 2. Do not set `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY`; Supabase injects them.
 3. Local: the stack reads `supabase/functions/.env` when it starts. After edits, run `supabase functions serve process-note --env-file supabase/functions/.env` (or `supabase stop && supabase start`).
 4. Hosted, after the user's yes, in this order:
