@@ -9,7 +9,7 @@ Walk the user through a working Spoken instance: a signed-in user records a note
 ## Rules
 
 - **Secrets stay with the user.** The user types API keys, service account JSON and DB passwords into the gitignored files or prompts themselves. Write files with empty values and tell the user which lines to fill. Show only variable names, never values. Before any commit, run `git status` and confirm no `.env`, `supabase/functions/.env` or `.env.local` is staged.
-- **Hosted changes need a yes in chat.** Before every command that changes a hosted project (`db push --remote`, `secrets set`, `functions deploy`), show the exact command and wait for the user's yes. The Supabase CLI v3 does not prompt in an agent's shell, so pass `--yes` only after that yes. Interactive commands (`supabase login`, `supabase link`) the user runs themselves; see step 3.
+- **Remote changes need a yes in chat.** Before every command that changes a hosted project or the GitHub repo (`db push --remote`, `secrets set`, `functions deploy`, `gh variable set`), show the exact command and wait for the user's yes. The Supabase CLI v3 does not prompt in an agent's shell, so pass `--yes` only after that yes. Interactive commands (`supabase login`, `supabase link`) the user runs themselves; see step 3.
 - **Deploy order:** migrations first, then the function. The function calls the `record_note_usage` RPC from the latest migration.
 - **Cost guard:** have the user set a spend limit or budget alert in the provider's console. `DAILY_NOTE_LIMIT` (default 30 notes per user per UTC day) is the app-side cap, per account, not in total.
 
@@ -101,7 +101,7 @@ Check each with `--version` and report what is missing; the user installs it.
 
 ## 7. Optional: GitHub Pages
 
-1. Repo variables (not secrets; they ship to the browser): `gh variable set VITE_SUPABASE_URL --body <url>`, same for `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`.
+1. Repo variables (not secrets; they ship to the browser), each after the user's yes: `gh variable set VITE_SUPABASE_URL --body <url>`, same for `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`.
 2. Settings > Pages > Source: GitHub Actions. `.github/workflows/pages.yml` builds and deploys on every push to `main`.
 3. A repo not named `spoken` changes `base` in `vite.config.ts` to `/<repo>/`.
 4. Hosted Supabase: add the Pages URL under Authentication > URL Configuration (Site URL and redirect URLs).

@@ -62,7 +62,7 @@ Set `LLM_PROVIDER` in the function secrets. Gemini takes the audio directly. The
 
 ### With Claude Code
 
-Open the repo in Claude Code and run `/setup-spoken`. The skill in `.claude/skills/setup-spoken/` asks for your backend and provider, checks prerequisites and walks you through every step below. It asks before each command that changes a hosted project.
+Open the repo in Claude Code and run `/setup-spoken`. The skill in `.claude/skills/setup-spoken/` asks for your backend and provider, checks prerequisites and walks you through every step below. It asks before each command that changes a hosted project or the GitHub repo.
 
 ### Manually
 
