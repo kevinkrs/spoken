@@ -86,8 +86,9 @@ After editing `supabase/functions/.env`, restart the stack or run `supabase func
 ```sh
 supabase login
 supabase link --project-ref <project-ref>
+cp supabase/functions/.env.example supabase/functions/.env   # set LLM_PROVIDER and its keys
 supabase db push --remote                                    # migrations first
-supabase secrets set --env-file supabase/functions/.env      # set LLM_PROVIDER and its keys first
+supabase secrets set --env-file supabase/functions/.env
 supabase functions deploy process-note                       # then the function
 cp .env.example .env.local                                   # URL and publishable key from Settings > API Keys
 bun install && bun run dev
