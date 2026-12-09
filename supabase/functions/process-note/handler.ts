@@ -69,7 +69,15 @@ export async function handler(req: Request): Promise<Response> {
     if (quotaError) throw quotaError
     if (count > limit) return json({ error: "Daily note limit reached" }, 429)
 
-    const result = await processNote({ base64: audio_base64, mimeType: mime_type }, TEMPLATES[template])
+    let result
+    try {
+      result = await processNote({ base64: audio_base64, mimeType: mime_type }, TEMPLATES[template])
+    } catch (err) {
+      // Give the quota back so a failing provider or bad config does not burn the daily limit.
+      const { error: refundError } = await usage(-1, 0, 0)
+      if (refundError) console.error("Failed to refund note quota:", refundError)
+      throw err
+    }
 
     const { error: tokenError } = await usage(0, result.inputTokens, result.outputTokens)
     if (tokenError) console.error("Failed to record token usage:", tokenError)

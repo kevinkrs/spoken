@@ -185,6 +185,52 @@ Deno.test("returns the note and records usage", async () => {
   }
 })
 
+/** Makes the Gemini call fail; optionally fails the refund RPC too. Returns the RPC bodies. */
+function stubFailingProvider(refundStatus = 200) {
+  const rpcCalls = stubFetch(1)
+  const stubbed = globalThis.fetch
+  globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (url.includes("generativelanguage")) return Promise.resolve(new Response("down", { status: 500 }))
+    if (url.includes("record_note_usage") && JSON.parse(String(init?.body)).p_requests === -1 && refundStatus !== 200) {
+      rpcCalls.push(JSON.parse(String(init?.body)))
+      return Promise.resolve(new Response(JSON.stringify({ message: "db down" }), { status: refundStatus }))
+    }
+    return stubbed(input, init)
+  }) as typeof fetch
+  return rpcCalls
+}
+
+Deno.test("refunds the quota when processing fails", async () => {
+  const rpcCalls = stubFailingProvider()
+  const consoleError = console.error
+  console.error = () => {}
+  try {
+    const res = await handler(request(validBody))
+    assertEquals(res.status, 500)
+    assertEquals(rpcCalls.map((c) => [c.p_requests, c.p_input_tokens, c.p_output_tokens]), [[1, 0, 0], [-1, 0, 0]])
+  } finally {
+    globalThis.fetch = realFetch
+    console.error = consoleError
+  }
+})
+
+Deno.test("logs a failed refund and still returns 500", async () => {
+  const rpcCalls = stubFailingProvider(503)
+  const consoleError = console.error
+  const logged: unknown[] = []
+  console.error = (...args: unknown[]) => logged.push(args[0])
+  try {
+    const res = await handler(request(validBody))
+    assertEquals(res.status, 500)
+    assertEquals(rpcCalls.map((c) => c.p_requests), [1, -1])
+    assertEquals(logged.includes("Failed to refund note quota:"), true)
+  } finally {
+    globalThis.fetch = realFetch
+    console.error = consoleError
+  }
+})
+
 Deno.test("hides upstream errors from the client", async () => {
   stubFetch(1)
   const stubbed = globalThis.fetch
