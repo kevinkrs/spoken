@@ -86,7 +86,7 @@ Check each with `--version` and report what is missing; the user installs it.
 2. First user. `VITE_ENABLE_SIGNUP` only shows or hides the sign-up form; the Supabase Auth signup setting is the real gate.
    - Local: create the user in Studio (`http://127.0.0.1:54323`, Authentication > Users), or set `VITE_ENABLE_SIGNUP=true` and sign up (local config allows signup without email confirmation).
    - Hosted: Dashboard > Authentication > Users > Add user, with auto-confirm. Then have the user turn off "Allow new users to sign up" under Authentication > Sign In / Providers (new projects have it on), unless they want open signup; anyone with the publishable key can call the signup API.
-3. The "Continue with Google" button needs the Google provider configured in Supabase Auth; skip it otherwise.
+3. The "Continue with Google" button needs the Google provider configured in Supabase Auth; skip it otherwise. Hosted: have the user set, under Authentication > URL Configuration, Site URL (the Pages URL, or `http://localhost:5173/spoken/` for local use only) and add `http://localhost:5173/spoken/` and `https://<user>.github.io/spoken/` to Redirect URLs. Without them, Google sign-in lands on `localhost:3000` without a session.
 
 **Done when** `.env.local` holds both values, one user exists and, on a hosted project, the user confirms "Allow new users to sign up" is off (or that they chose open signup).
 

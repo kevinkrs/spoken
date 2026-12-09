@@ -96,6 +96,7 @@ bun install && bun run dev
 ```
 
 Create the first user under Authentication > Users in the dashboard. Then turn off "Allow new users to sign up" under Authentication > Sign In / Providers (new projects have it on), unless you want open signup. Set a spend limit with your model provider: `DAILY_NOTE_LIMIT` caps notes per account, not in total.
+Under Authentication > URL Configuration, set Site URL (your Pages URL, or `http://localhost:5173/spoken/` if you only run locally) and add `http://localhost:5173/spoken/` and `https://<user>.github.io/spoken/` to Redirect URLs. Without them, Google sign-in lands on `localhost:3000` without a session.
 
 **GitHub Pages:** set the repo variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`, and set Settings > Pages > Source to GitHub Actions. `.github/workflows/pages.yml` deploys on every push to `main`. The app is built for the `/spoken/` path (`base` in `vite.config.ts`); change it if your repo has another name.
 
