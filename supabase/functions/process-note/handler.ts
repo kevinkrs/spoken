@@ -79,10 +79,12 @@ export async function handler(req: Request): Promise<Response> {
     }
 
     const limit = numberEnv("DAILY_NOTE_LIMIT", 30)
+    // Fixed per request, so a refund or token record after UTC midnight lands on the day that was charged.
+    const period = new Date().toISOString().slice(0, 10)
     const usage = (requests: number, inputTokens: number, outputTokens: number) =>
       supabase.rpc("record_note_usage", {
         p_user_id: user.id,
-        p_period: new Date().toISOString().slice(0, 10),
+        p_period: period,
         p_requests: requests,
         p_input_tokens: inputTokens,
         p_output_tokens: outputTokens,

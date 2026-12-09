@@ -243,6 +243,54 @@ Deno.test("logs a failed refund and still returns 500", async () => {
   }
 })
 
+/** Fakes the clock: 23:59:59 UTC until the provider is called, 00:00:01 the next day after. */
+function midnightDuringProvider() {
+  const RealDate = Date
+  let afterMidnight = false
+  globalThis.Date = class extends RealDate {
+    constructor(...args: ConstructorParameters<typeof Date>) {
+      if (args.length) super(...args)
+      else super(afterMidnight ? "2026-12-10T00:00:01Z" : "2026-12-09T23:59:59Z")
+    }
+  } as DateConstructor
+  const stubbed = globalThis.fetch
+  globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (url.includes("generativelanguage")) afterMidnight = true
+    return stubbed(input, init)
+  }) as typeof fetch
+  return () => (globalThis.Date = RealDate)
+}
+
+Deno.test("records usage on the day the request was charged, across UTC midnight", async () => {
+  const rpcCalls = stubFetch(1)
+  const restoreDate = midnightDuringProvider()
+  try {
+    const res = await handler(request(validBody))
+    assertEquals(res.status, 200)
+    assertEquals(rpcCalls.map((c) => [c.p_requests, c.p_period]), [[1, "2026-12-09"], [0, "2026-12-09"]])
+  } finally {
+    restoreDate()
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("refunds on the day the request was charged, across UTC midnight", async () => {
+  const rpcCalls = stubFailingProvider()
+  const restoreDate = midnightDuringProvider()
+  const consoleError = console.error
+  console.error = () => {}
+  try {
+    const res = await handler(request(validBody))
+    assertEquals(res.status, 500)
+    assertEquals(rpcCalls.map((c) => [c.p_requests, c.p_period]), [[1, "2026-12-09"], [-1, "2026-12-09"]])
+  } finally {
+    restoreDate()
+    globalThis.fetch = realFetch
+    console.error = consoleError
+  }
+})
+
 Deno.test("hides upstream errors from the client", async () => {
   stubFetch(1)
   const stubbed = globalThis.fetch
