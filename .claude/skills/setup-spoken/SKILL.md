@@ -95,7 +95,7 @@ Check each with `--version` and report what is missing; the user installs it.
 1. `bun install && bun run dev`, then open `http://localhost:5173/spoken/` (`base` in `vite.config.ts` is `/spoken/`).
 2. Sign in. A welcome note appears on first login.
 3. Pick the `todo` template, record "Buy milk and call Sam tomorrow", stop.
-4. Failures: local logs come from the `supabase functions serve` terminal; hosted logs are in Dashboard > Edge Functions > process-note > Logs. The client only sees short messages ("Daily note limit reached" is a 429).
+4. Failures: local logs come from the `supabase functions serve` terminal, or `docker logs` of the `supabase_edge_runtime_*` container when the stack serves the function; hosted logs are in Dashboard > Edge Functions > process-note > Logs. The client only sees short messages ("Daily note limit reached" is a 429).
 
 **Done when** a new note with a title and a markdown list appears and survives a page reload.
 
