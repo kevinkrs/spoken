@@ -72,7 +72,7 @@ You need [bun](https://bun.sh) and the [Supabase CLI](https://supabase.com/docs/
 
 ```sh
 cp supabase/functions/.env.example supabase/functions/.env   # set LLM_PROVIDER and its keys
-supabase start                                               # applies the migrations, serves the function
+supabase start > /dev/null                                   # applies the migrations, serves the function; hides the keys it prints
 supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)='   # copy the URL and publishable key
 cp .env.example .env.local                                   # paste them into VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY
 bun install && bun run dev                                   # http://localhost:5173/spoken/

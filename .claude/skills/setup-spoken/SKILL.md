@@ -49,7 +49,7 @@ Check each with `--version` and report what is missing; the user installs it.
 
 ### Local
 
-1. `supabase start`. The first start applies `supabase/migrations/`. New migrations later: `supabase migration up` applies the pending ones and keeps data. Use `supabase db reset` only when the user wants a clean slate: it wipes all local data, so ask first.
+1. `supabase start > /dev/null`: like `status`, `start` prints the secret and service role keys, so drop its stdout; errors still reach stderr. The first start applies `supabase/migrations/`. New migrations later: `supabase migration up` applies the pending ones and keeps data. Use `supabase db reset` only when the user wants a clean slate: it wipes all local data, so ask first.
 2. `supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)='`: note the URL and the publishable key for step 5. Plain `supabase status` also prints the secret and service role keys; never run it unfiltered.
 
 ### Hosted
@@ -71,7 +71,7 @@ Check each with `--version` and report what is missing; the user installs it.
 
    Never run `jq`, `cat` or anything else that prints the key or the filled `.env` file.
 2. Do not set `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY`; Supabase injects them.
-3. Local: the stack reads `supabase/functions/.env` when it starts. After edits, run `supabase functions serve process-note --env-file supabase/functions/.env` (or `supabase stop && supabase start`).
+3. Local: the stack reads `supabase/functions/.env` when it starts. After edits, run `supabase functions serve process-note --env-file supabase/functions/.env` (or `supabase stop && supabase start > /dev/null`).
 4. Hosted, after the user's yes, in this order:
    - `supabase secrets set --env-file supabase/functions/.env --yes`
    - `supabase functions deploy process-note --yes`
