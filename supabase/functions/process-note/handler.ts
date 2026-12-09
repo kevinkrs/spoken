@@ -1,0 +1,77 @@
+import { createClient } from "@supabase/supabase-js"
+import { processNote } from "./providers/index.ts"
+import { TEMPLATES } from "./templates.ts"
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } })
+
+/** Throws on a non-numeric or negative value, so a bad config fails closed instead of disabling the check. */
+function numberEnv(name: string, fallback: number): number {
+  const raw = Deno.env.get(name) || String(fallback)
+  const value = Number(raw)
+  if (!Number.isFinite(value) || value < 0) throw new Error(`${name} must be a non-negative number (got ${raw})`)
+  return value
+}
+
+export async function handler(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS })
+
+  const token = req.headers.get("Authorization")?.replace(/^Bearer /, "")
+  if (!token) return json({ error: "Missing authorization" }, 401)
+
+  try {
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+    if (authError || !user) return json({ error: "Unauthorized" }, 401)
+
+    const maxBytes = numberEnv("MAX_AUDIO_MB", 10) * 1024 * 1024
+    // Base64 adds a third; reject oversized bodies before parsing them.
+    if (Number(req.headers.get("Content-Length") ?? 0) > maxBytes * 1.4) {
+      return json({ error: "Audio too large" }, 413)
+    }
+
+    const body = await req.json().catch(() => null)
+    const { audio_base64, mime_type, template = "todo" } = body ?? {}
+    if (typeof audio_base64 !== "string" || !audio_base64 || typeof mime_type !== "string") {
+      return json({ error: "Missing required fields" }, 400)
+    }
+    if (typeof template !== "string" || !Object.hasOwn(TEMPLATES, template)) {
+      return json({ error: "Unknown template" }, 400)
+    }
+    if (!/^audio\/[\w.+-]+(;.*)?$/.test(mime_type)) {
+      return json({ error: "Unsupported audio type" }, 415)
+    }
+    if (audio_base64.length * 0.75 > maxBytes) {
+      return json({ error: "Audio too large" }, 413)
+    }
+
+    const limit = numberEnv("DAILY_NOTE_LIMIT", 30)
+    const usage = (requests: number, inputTokens: number, outputTokens: number) =>
+      supabase.rpc("record_note_usage", {
+        p_user_id: user.id,
+        p_period: new Date().toISOString().slice(0, 10),
+        p_requests: requests,
+        p_input_tokens: inputTokens,
+        p_output_tokens: outputTokens,
+      })
+
+    const { data: count, error: quotaError } = await usage(1, 0, 0)
+    if (quotaError) throw quotaError
+    if (count > limit) return json({ error: "Daily note limit reached" }, 429)
+
+    const result = await processNote({ base64: audio_base64, mimeType: mime_type }, TEMPLATES[template])
+
+    const { error: tokenError } = await usage(0, result.inputTokens, result.outputTokens)
+    if (tokenError) console.error("Failed to record token usage:", tokenError)
+
+    return json(result.note)
+  } catch (err) {
+    console.error("process-note failed:", err)
+    return json({ error: "Note processing failed" }, 500)
+  }
+}

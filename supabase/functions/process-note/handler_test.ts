@@ -1,0 +1,150 @@
+import { assertEquals } from "jsr:@std/assert@1"
+import { handler } from "./handler.ts"
+
+Deno.env.set("SUPABASE_URL", "http://supabase.test")
+Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role")
+Deno.env.set("LLM_PROVIDER", "gemini")
+Deno.env.set("GEMINI_API_KEY", "gemini-key")
+Deno.env.set("DAILY_NOTE_LIMIT", "2")
+Deno.env.set("MAX_AUDIO_MB", "1")
+
+const realFetch = globalThis.fetch
+
+/** Stubs Supabase auth, the usage RPC and Gemini. Returns the RPC bodies it received. */
+function stubFetch(requestCount: number) {
+  const rpcCalls: Record<string, unknown>[] = []
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input)
+    const body = input instanceof Request ? await input.text() : init?.body
+    const reply = (data: unknown, status = 200) =>
+      new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } })
+
+    if (url.endsWith("/auth/v1/user")) return reply({ id: "user-1", aud: "authenticated" })
+    if (url.includes("/rest/v1/rpc/record_note_usage")) {
+      const args = JSON.parse(String(body))
+      rpcCalls.push(args)
+      return reply(requestCount)
+    }
+    if (url.includes("generativelanguage.googleapis.com")) {
+      return reply({
+        candidates: [{ content: { parts: [{ text: '{"title":"T","structured_transcript":"- milk"}' }] } }],
+        usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+      })
+    }
+    throw new Error(`Unexpected fetch ${url}`)
+  }) as typeof fetch
+  return rpcCalls
+}
+
+const request = (body: unknown, headers: Record<string, string> = { Authorization: "Bearer jwt" }) =>
+  new Request("http://localhost/process-note", { method: "POST", headers, body: JSON.stringify(body) })
+
+const validBody = { audio_base64: btoa("audio"), mime_type: "audio/webm;codecs=opus", template: "todo" }
+
+Deno.test("rejects missing auth", async () => {
+  const res = await handler(request(validBody, {}))
+  assertEquals(res.status, 401)
+})
+
+Deno.test("rejects unknown template", async () => {
+  stubFetch(1)
+  try {
+    for (const template of ["nope", "__proto__", "toString"]) {
+      const res = await handler(request({ ...validBody, template }))
+      assertEquals(res.status, 400)
+      assertEquals(await res.json(), { error: "Unknown template" })
+    }
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("rejects non-audio mime type", async () => {
+  stubFetch(1)
+  try {
+    const res = await handler(request({ ...validBody, mime_type: "text/html" }))
+    assertEquals(res.status, 415)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("rejects oversized audio", async () => {
+  const rpcCalls = stubFetch(1)
+  try {
+    const res = await handler(request({ ...validBody, audio_base64: "A".repeat(1.5 * 1024 * 1024) }))
+    assertEquals(res.status, 413)
+    assertEquals(rpcCalls.length, 0)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("rejects requests over the daily limit", async () => {
+  stubFetch(3)
+  try {
+    const res = await handler(request(validBody))
+    assertEquals(res.status, 429)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("fails closed on invalid limit config", async () => {
+  const consoleError = console.error
+  console.error = () => {}
+  try {
+    for (const [name, value] of [["DAILY_NOTE_LIMIT", "abc"], ["DAILY_NOTE_LIMIT", "-1"], ["MAX_AUDIO_MB", "ten"]]) {
+      const previous = Deno.env.get(name)!
+      const rpcCalls = stubFetch(1)
+      Deno.env.set(name, value)
+      try {
+        const res = await handler(request(validBody))
+        assertEquals(res.status, 500)
+        assertEquals(rpcCalls.length, 0)
+      } finally {
+        Deno.env.set(name, previous)
+        globalThis.fetch = realFetch
+      }
+    }
+  } finally {
+    console.error = consoleError
+  }
+})
+
+Deno.test("returns the note and records usage", async () => {
+  const rpcCalls = stubFetch(1)
+  try {
+    const res = await handler(request(validBody))
+    assertEquals(res.status, 200)
+    assertEquals(await res.json(), { title: "T", structured_transcript: "- milk" })
+    assertEquals(rpcCalls.map((c) => [c.p_user_id, c.p_requests, c.p_input_tokens, c.p_output_tokens]), [
+      ["user-1", 1, 0, 0],
+      ["user-1", 0, 10, 5],
+    ])
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("hides upstream errors from the client", async () => {
+  stubFetch(1)
+  const stubbed = globalThis.fetch
+  globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (url.includes("generativelanguage")) {
+      return Promise.resolve(new Response("secret upstream detail", { status: 500 }))
+    }
+    return stubbed(input, init)
+  }) as typeof fetch
+  const consoleError = console.error
+  console.error = () => {}
+  try {
+    const res = await handler(request(validBody))
+    assertEquals(res.status, 500)
+    assertEquals(await res.json(), { error: "Note processing failed" })
+  } finally {
+    globalThis.fetch = realFetch
+    console.error = consoleError
+  }
+})
