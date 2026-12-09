@@ -9,7 +9,7 @@ Walk the user through a working Spoken instance: a signed-in user records a note
 ## Rules
 
 - **Secrets stay with the user.** The user types API keys, service account JSON and DB passwords into the gitignored files or prompts themselves. Write files with empty values and tell the user which lines to fill. Show only variable names, never values. Before any commit, run `git status` and confirm no `.env`, `supabase/functions/.env` or `.env.local` is staged.
-- **Hosted changes need a yes in chat.** Before every command that changes a hosted project (`db push --remote`, `secrets set`, `functions deploy`), show the exact command and wait for the user's yes. The Supabase CLI v3 never prompts an agent, so pass `--yes` only after that yes.
+- **Hosted changes need a yes in chat.** Before every command that changes a hosted project (`db push --remote`, `secrets set`, `functions deploy`), show the exact command and wait for the user's yes. The Supabase CLI v3 does not prompt in an agent's shell, so pass `--yes` only after that yes. Interactive commands (`supabase login`, `supabase link`) the user runs themselves; see step 3.
 - **Deploy order:** migrations first, then the function. The function calls the `record_note_usage` RPC from the latest migration.
 - **Cost guard:** have the user set a spend limit or budget alert in the provider's console. `DAILY_NOTE_LIMIT` (default 30 notes per user per UTC day) is the app-side cap, per account, not in total.
 
@@ -55,7 +55,7 @@ Check each with `--version` and report what is missing; the user installs it.
 ### Hosted
 
 1. New project: the user creates it in the Supabase dashboard and notes the DB password and project ref.
-2. `supabase login`, then `supabase link --project-ref <ref>` (asks the user for the DB password).
+2. The user runs `supabase login` (browser code), then `supabase link --project-ref <ref>` (DB password) themselves: in their own terminal, or in Claude Code with the `!` prefix (`! supabase login`). To skip the password prompt, they set `SUPABASE_DB_PASSWORD` in their own shell first. Never ask for the password in chat.
 3. Preview: `supabase db push --dry-run --remote`. After the user's yes: `supabase db push --remote --yes`.
 4. Dashboard, Settings > API Keys: note the project URL and publishable key for step 5.
 
