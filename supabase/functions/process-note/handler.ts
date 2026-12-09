@@ -30,8 +30,13 @@ export async function handler(req: Request): Promise<Response> {
     if (authError || !user) return json({ error: "Unauthorized" }, 401)
 
     const maxBytes = numberEnv("MAX_AUDIO_MB", 10) * 1024 * 1024
+    // Without a declared length the body would be read in full before any size check.
+    const contentLength = req.headers.get("Content-Length")
+    if (!contentLength || !/^\d+$/.test(contentLength)) {
+      return json({ error: "Content-Length required" }, 411)
+    }
     // Base64 adds a third; reject oversized bodies before parsing them.
-    if (Number(req.headers.get("Content-Length") ?? 0) > maxBytes * 1.4) {
+    if (Number(contentLength) > maxBytes * 1.4) {
       return json({ error: "Audio too large" }, 413)
     }
 

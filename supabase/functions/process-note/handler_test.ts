@@ -36,8 +36,15 @@ function stubFetch(requestCount: number) {
   return rpcCalls
 }
 
-const request = (body: unknown, headers: Record<string, string> = { Authorization: "Bearer jwt" }) =>
-  new Request("http://localhost/process-note", { method: "POST", headers, body: JSON.stringify(body) })
+/** Sets Content-Length like a browser fetch with a string body; Deno's Request does not add it. */
+const request = (body: unknown, headers: Record<string, string> = { Authorization: "Bearer jwt" }) => {
+  const text = JSON.stringify(body)
+  return new Request("http://localhost/process-note", {
+    method: "POST",
+    headers: { ...headers, "Content-Length": String(new TextEncoder().encode(text).length) },
+    body: text,
+  })
+}
 
 const validBody = { audio_base64: btoa("audio"), mime_type: "audio/webm;codecs=opus", template: "todo" }
 
@@ -73,6 +80,57 @@ Deno.test("rejects oversized audio", async () => {
   const rpcCalls = stubFetch(1)
   try {
     const res = await handler(request({ ...validBody, audio_base64: "A".repeat(1.5 * 1024 * 1024) }))
+    assertEquals(res.status, 413)
+    assertEquals(rpcCalls.length, 0)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("rejects a body without Content-Length before reading it", async () => {
+  const rpcCalls = stubFetch(1)
+  let pulled = false
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulled = true
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(validBody)))
+      controller.close()
+    },
+  }, { highWaterMark: 0 })
+  try {
+    const res = await handler(
+      new Request("http://localhost/process-note", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt" },
+        body: stream,
+      }),
+    )
+    assertEquals(res.status, 411)
+    assertEquals(pulled, false)
+    assertEquals(rpcCalls.length, 0)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("rejects a non-numeric Content-Length", async () => {
+  stubFetch(1)
+  try {
+    const req = request(validBody)
+    req.headers.set("Content-Length", "abc")
+    const res = await handler(req)
+    assertEquals(res.status, 411)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+Deno.test("rejects a declared Content-Length over the limit", async () => {
+  const rpcCalls = stubFetch(1)
+  try {
+    const req = request(validBody)
+    req.headers.set("Content-Length", String(2 * 1024 * 1024))
+    const res = await handler(req)
     assertEquals(res.status, 413)
     assertEquals(rpcCalls.length, 0)
   } finally {
