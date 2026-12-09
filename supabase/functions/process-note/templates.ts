@@ -20,6 +20,7 @@ Guidelines for the structured transcript:
 
 - Use markdown formatting (headings, lists, bold) where appropriate to improve readability.
 - If audio contains a list (e.g. groceries or similar), they should be formatted as list in markdown
+- Use plain \`- \` bullets for lists and todos, never checkbox task lists: the app does not render checkboxes.
 - Fix obvious filler words and false starts, but preserve the speaker's meaning.
 - If the audio contains multiple topics, separate them with headings.
 - If the audio is very short or a single thought, a simple paragraph is fine.`,
@@ -35,7 +36,7 @@ ${OUTPUT_FORMAT}
 Guidelines for the structured transcript:
 
 - Use these sections, and leave out any that would be empty: \`## Summary\` (2-3 sentences), \`## Decisions\`, \`## Action items\`, \`## Open questions\`.
-- Write action items as a markdown task list (\`- [ ] ...\`) and name the owner and due date when they are mentioned.
+- Write action items as a plain bullet list (\`- ...\`), never checkbox task lists: the app does not render checkboxes. Name the owner and due date in the item text when they are mentioned.
 - Do not invent owners, dates or decisions that were not said.
 - Fix obvious filler words and false starts, but preserve the speaker's meaning.`,
 
