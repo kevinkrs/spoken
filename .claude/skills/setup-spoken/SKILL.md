@@ -11,7 +11,7 @@ Walk the user through a working Spoken instance: a signed-in user records a note
 - **Secrets stay with the user.** The user types API keys, service account JSON and DB passwords into the gitignored files or prompts themselves. Write files with empty values and tell the user which lines to fill. Show only variable names, never values. Before any commit, run `git status` and confirm no `.env`, `supabase/functions/.env` or `.env.local` is staged.
 - **Hosted changes need a yes in chat.** Before every command that changes a hosted project (`db push --remote`, `secrets set`, `functions deploy`), show the exact command and wait for the user's yes. The Supabase CLI v3 never prompts an agent, so pass `--yes` only after that yes.
 - **Deploy order:** migrations first, then the function. The function calls the `record_note_usage` RPC from the latest migration.
-- **Cost guard:** have the user set a spend limit or budget alert in the provider's console. `DAILY_NOTE_LIMIT` (default 30 notes per user per UTC day) is the app-side cap.
+- **Cost guard:** have the user set a spend limit or budget alert in the provider's console. `DAILY_NOTE_LIMIT` (default 30 notes per user per UTC day) is the app-side cap, per account, not in total.
 
 ## 1. Choose
 
@@ -79,10 +79,10 @@ Check each with `--version` and report what is missing; the user installs it.
 1. `cp .env.example .env.local`; set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from step 3. Every `VITE_` value ships to the browser: publishable key only, never a secret or service role key.
 2. First user. `VITE_ENABLE_SIGNUP` only shows or hides the sign-up form; the Supabase Auth signup setting is the real gate.
    - Local: create the user in Studio (`http://127.0.0.1:54323`, Authentication > Users), or set `VITE_ENABLE_SIGNUP=true` and sign up (local config allows signup without email confirmation).
-   - Hosted: Dashboard > Authentication > Users > Add user, with auto-confirm. Leave "Allow new users to sign up" off unless the user wants open signup; anyone with the publishable key can call the signup API.
+   - Hosted: Dashboard > Authentication > Users > Add user, with auto-confirm. Then have the user turn off "Allow new users to sign up" under Authentication > Sign In / Providers (new projects have it on), unless they want open signup; anyone with the publishable key can call the signup API.
 3. The "Continue with Google" button needs the Google provider configured in Supabase Auth; skip it otherwise.
 
-**Done when** `.env.local` holds both values and one user exists.
+**Done when** `.env.local` holds both values, one user exists and, on a hosted project, the user confirms "Allow new users to sign up" is off (or that they chose open signup).
 
 ## 6. Run and smoke test
 
