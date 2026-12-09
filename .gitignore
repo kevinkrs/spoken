@@ -25,7 +25,4 @@ dist-ssr
 
 # Env and Supabase CLI state
 .env
-supabase/functions/.env
-!.env.example
 supabase/.temp/
-.claude/worktrees/
