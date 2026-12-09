@@ -1,7 +1,13 @@
 {
-  "name": "project-x",
+  "name": "spoken",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Speak a thought, get a structured todo. Voice notes turned into tasks by an LLM.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kevinkrs/spoken.git"
+  },
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
