@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Env and Supabase CLI state
+.env
+supabase/functions/.env
+!.env.example
+supabase/.temp/
+.claude/worktrees/
