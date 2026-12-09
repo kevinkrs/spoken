@@ -11,13 +11,19 @@ type UseTokenUsageResult = {
 export function useTokenUsage(userId: string | undefined): UseTokenUsageResult {
   const [rows, setRows] = useState<TokenUsage[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [prevUserId, setPrevUserId] = useState(userId)
 
-  useEffect(() => {
+  // Reset during render on sign-out: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  if (userId !== prevUserId) {
+    setPrevUserId(userId)
     if (!userId) {
       setRows([])
       setIsLoading(false)
-      return
     }
+  }
+
+  useEffect(() => {
+    if (!userId) return
 
     let cancelled = false
 

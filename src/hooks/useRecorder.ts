@@ -24,7 +24,9 @@ export function useRecorder(options: UseRecorderOptions = {}) {
   const chunksRef = useRef<Blob[]>([])
   const discardingRef = useRef(false)
   const onFinishedRef = useRef(onFinished)
-  onFinishedRef.current = onFinished
+  useEffect(() => {
+    onFinishedRef.current = onFinished
+  }, [onFinished])
 
   const reset = () => {
     setDurationSeconds(0)

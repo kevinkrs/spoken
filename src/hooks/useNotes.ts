@@ -15,14 +15,20 @@ export function useNotes(userId: string | undefined): UseNotesResult {
   const [notes, setNotes] = useState<Note[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [prevUserId, setPrevUserId] = useState(userId)
 
-  useEffect(() => {
+  // Reset during render on sign-out: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  if (userId !== prevUserId) {
+    setPrevUserId(userId)
     if (!userId) {
       setNotes([])
       setIsLoading(false)
       setError(null)
-      return
     }
+  }
+
+  useEffect(() => {
+    if (!userId) return
 
     let cancelled = false
 
