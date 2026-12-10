@@ -5,7 +5,7 @@ import { Recorder } from './components/Recorder'
 import { NoteList } from './components/NoteList'
 import { useCallback } from 'react'
 import { useNotes } from './hooks/useNotes'
-import { processAudioNote } from './services/notes/client'
+import { backend } from './backend'
 import type { NoteTemplate } from './services/notes/types'
 import type { Note } from './types/note'
 import type { RecorderResult } from './hooks/useRecorder'
@@ -84,7 +84,7 @@ function AppShell() {
         throw new Error('No audio was recorded.')
       }
 
-      const noteResponse = await processAudioNote({ audioBlob: result.audioBlob, template })
+      const noteResponse = await backend.processNote({ audioBlob: result.audioBlob, template })
 
       await createNote({
         structured_transcript: noteResponse.structured_transcript,

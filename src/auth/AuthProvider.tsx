@@ -1,6 +1,6 @@
 import { type PropsWithChildren, useEffect, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabaseClient'
+import { backend } from '../backend'
+import type { User } from '../backend/types'
 import { AuthContext, type AuthContextValue } from './useAuth'
 
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -12,71 +12,30 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     const init = async () => {
       setIsLoading(true)
-      const { data, error } = await supabase.auth.getUser()
-      if (error) {
-        console.error('Error getting Supabase user', error)
-      }
+      const current = await backend.getUser()
       if (!isMounted) return
-      setUser(data.user ?? null)
+      setUser(current)
       setIsLoading(false)
     }
 
     void init()
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
+    const unsubscribe = backend.onAuthStateChange(setUser)
 
     return () => {
       isMounted = false
-      subscription.unsubscribe()
+      unsubscribe()
     }
   }, [])
-
-  const signInWithEmailPassword = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      throw error
-    }
-  }
-
-  const signUpWithEmailPassword = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password })
-    if (error) {
-      throw error
-    }
-  }
-
-  const signInWithGoogle = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin + import.meta.env.BASE_URL,
-      },
-    })
-    if (error) {
-      throw error
-    }
-  }
-
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
-    if (error) {
-      throw error
-    }
-  }
 
   const value: AuthContextValue = {
     user,
     isLoading,
-    signInWithEmailPassword,
-    signUpWithEmailPassword,
-    signInWithGoogle,
-    signOut,
+    signInWithEmailPassword: backend.signInWithEmailPassword,
+    signUpWithEmailPassword: backend.signUpWithEmailPassword,
+    signInWithGoogle: backend.signInWithGoogle,
+    signOut: backend.signOut,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
-

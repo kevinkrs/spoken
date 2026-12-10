@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '../lib/supabaseClient'
+import { backend } from '../backend'
 import { getSampleNotes } from '../data/sampleNotes'
 import type { Note } from '../types/note'
 
@@ -35,15 +35,11 @@ export function useNotes(userId: string | undefined): UseNotesResult {
     const load = async () => {
       setIsLoading(true)
       setError(null)
-      const { data, error: queryError } = await supabase
-        .from('notes')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-
-      if (cancelled) return
-
-      if (queryError) {
+      let loaded: Note[]
+      try {
+        loaded = await backend.listNotes(userId)
+      } catch (queryError) {
+        if (cancelled) return
         console.error('Error loading notes', queryError)
         setError('Unable to load notes.')
         setNotes([])
@@ -51,29 +47,23 @@ export function useNotes(userId: string | undefined): UseNotesResult {
         return
       }
 
-      const loaded = (data ?? []) as Note[]
+      if (cancelled) return
 
       // Auto-seed: if the user has no notes, insert sample data
       if (loaded.length === 0) {
-        const samples = getSampleNotes(userId)
-        const { data: seeded, error: seedError } = await supabase
-          .from('notes')
-          .insert(samples)
-          .select('*')
-
-        if (cancelled) return
-
-        if (seedError) {
-          console.error('Error seeding sample notes', seedError)
-          // Non-fatal — just show empty state
-          setNotes([])
-        } else {
+        try {
+          const seededNotes = await backend.insertNotes(getSampleNotes(userId))
+          if (cancelled) return
           // Sort seeded notes newest-first to match the query order
-          const seededNotes = (seeded ?? []) as Note[]
           seededNotes.sort(
             (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
           )
           setNotes(seededNotes)
+        } catch (seedError) {
+          if (cancelled) return
+          console.error('Error seeding sample notes', seedError)
+          // Non-fatal — just show empty state
+          setNotes([])
         }
       } else {
         setNotes(loaded)
@@ -95,28 +85,22 @@ export function useNotes(userId: string | undefined): UseNotesResult {
         return
       }
 
-      const payload: Record<string, unknown> = {
-        user_id: userId,
-        structured_transcript: input.structured_transcript.trim(),
-        duration_seconds: Math.max(0, Math.round(input.durationSeconds)),
-      }
-
-      if (input.title) {
-        payload.title = input.title
-      }
-
-      const { data, error: insertError } = await supabase
-        .from('notes')
-        .insert(payload)
-        .select('*')
-        .single()
-
-      if (insertError) {
+      let created: Note[]
+      try {
+        created = await backend.insertNotes([
+          {
+            user_id: userId,
+            structured_transcript: input.structured_transcript.trim(),
+            duration_seconds: Math.max(0, Math.round(input.durationSeconds)),
+            ...(input.title ? { title: input.title } : {}),
+          },
+        ])
+      } catch (insertError) {
         console.error('Error creating note', insertError)
         throw insertError
       }
 
-      setNotes((prev) => [data as Note, ...prev])
+      setNotes((prev) => [...created, ...prev])
     },
     [userId],
   )
@@ -125,13 +109,9 @@ export function useNotes(userId: string | undefined): UseNotesResult {
     async (id: string) => {
       if (!userId) return
 
-      const { error: deleteError } = await supabase
-        .from('notes')
-        .delete()
-        .eq('id', id)
-        .eq('user_id', userId)
-
-      if (deleteError) {
+      try {
+        await backend.deleteNote(id, userId)
+      } catch (deleteError) {
         console.error('Error deleting note', deleteError)
         throw deleteError
       }
