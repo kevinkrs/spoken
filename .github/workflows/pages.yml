@@ -23,6 +23,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
         env:
+          VITE_BACKEND: ${{ vars.VITE_BACKEND || 'mock' }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_ENABLE_SIGNUP: ${{ vars.VITE_ENABLE_SIGNUP }}
