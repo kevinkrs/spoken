@@ -5,7 +5,7 @@ import { Recorder } from './components/Recorder'
 import { NoteList } from './components/NoteList'
 import { useCallback } from 'react'
 import { useNotes } from './hooks/useNotes'
-import { backend, IS_DEMO } from './backend'
+import { backend } from './backend'
 import type { NoteTemplate } from './services/notes/types'
 import type { Note } from './types/note'
 import type { RecorderResult } from './hooks/useRecorder'
@@ -110,9 +110,9 @@ function AppShell() {
         </span>
       </header>
 
-      {IS_DEMO && (
+      {backend.signInDemo && (
         <p className="mx-auto -mt-2 mb-3 max-w-5xl px-4 font-body text-[10px] uppercase tracking-widest text-retro-yellow">
-          Demo — replies are canned, nothing leaves your browser
+          Demo — canned replies, your audio and notes stay in your browser
         </p>
       )}
 

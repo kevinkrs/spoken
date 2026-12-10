@@ -84,7 +84,7 @@ function exampleNotes(userId: string): Note[] {
 
 const newestFirst = (a: Note, b: Note) => b.created_at.localeCompare(a.created_at)
 
-/** Demo backend: one user without a password, notes in `storage`, canned replies. Nothing leaves the browser. */
+/** Demo backend: one user without a password, notes in `storage`, canned replies. Audio and notes stay in the browser. */
 export function createMockBackend(storage: KeyValueStorage, replyDelayMs = 1200): Backend {
   const listeners = new Set<(user: User | null) => void>()
 
