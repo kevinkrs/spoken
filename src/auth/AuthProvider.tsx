@@ -34,6 +34,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     signInWithEmailPassword: backend.signInWithEmailPassword,
     signUpWithEmailPassword: backend.signUpWithEmailPassword,
     signInWithGoogle: backend.signInWithGoogle,
+    signInDemo: backend.signInDemo,
     signOut: backend.signOut,
   }
 

@@ -4,6 +4,8 @@
 
 Speak a thought, get a structured note: a todo list, meeting notes or a journal entry.
 
+**Try it:** [kevinkrs.github.io/spoken](https://kevinkrs.github.io/spoken/), a demo with canned replies; your audio never leaves the browser.
+
 ![Spoken on desktop: a structured note after recording](docs/screenshots/desktop-result.png)
 
 ## What it does
@@ -60,6 +62,14 @@ Set `LLM_PROVIDER` in the function secrets. Gemini takes the audio directly. The
 
 ## Quick start
 
+### Demo, no setup
+
+```sh
+bun install && VITE_BACKEND=mock bun run dev                 # http://localhost:5173/spoken/
+```
+
+`VITE_BACKEND` picks the backend at build time: `supabase` (default) or `mock` (a demo user, canned replies, notes in `localStorage`). A Convex backend is planned. The rest of this section sets up Supabase.
+
 ### With Claude Code
 
 Open the repo in Claude Code and run `/setup-spoken`. The skill in `.claude/skills/setup-spoken/` asks for your backend and provider, checks prerequisites and walks you through every step below. It asks before each command that changes a hosted project or the GitHub repo.
@@ -98,7 +108,7 @@ bun install && bun run dev
 Create the first user under Authentication > Users in the dashboard. Then turn off "Allow new users to sign up" under Authentication > Sign In / Providers (new projects have it on), unless you want open signup. Set a spend limit with your model provider: `DAILY_NOTE_LIMIT` caps notes per account, not in total.
 Under Authentication > URL Configuration, set Site URL (your Pages URL, or `http://localhost:5173/spoken/` if you only run locally) and add `http://localhost:5173/spoken/` and `https://<user>.github.io/spoken/` to Redirect URLs. Without them, Google sign-in lands on `localhost:3000` without a session.
 
-**GitHub Pages:** set the repo variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`, and set Settings > Pages > Source to GitHub Actions. `.github/workflows/pages.yml` deploys on every push to `main`. The app is built for the `/spoken/` path (`base` in `vite.config.ts`); change it if your repo has another name.
+**GitHub Pages:** without repo variables the workflow builds the `mock` demo; for Supabase, set the repo variables `VITE_BACKEND=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`. Then set Settings > Pages > Source to GitHub Actions. `.github/workflows/pages.yml` deploys on every push to `main`. The app is built for the `/spoken/` path (`base` in `vite.config.ts`); change it if your repo has another name.
 
 ## Configuration
 
@@ -107,6 +117,7 @@ Under Authentication > URL Configuration, set Site URL (your Pages URL, or `http
 
 | Variable | Where | Default | Meaning |
 |---|---|---|---|
+| `VITE_BACKEND` | client | `supabase` | `supabase` or `mock` |
 | `VITE_SUPABASE_URL` | client | | Supabase project URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | client | | Publishable (anon) key |
 | `VITE_ENABLE_SIGNUP` | client | `false` | Shows the sign-up form |
@@ -125,6 +136,7 @@ Under Authentication > URL Configuration, set Site URL (your Pages URL, or `http
 | `bun run dev` | Vite dev server |
 | `bun run build` | Typecheck (`tsc -b`) and production build |
 | `bun run lint` | ESLint |
+| `bun run test` | Client unit tests (`bun test src`) |
 | `bun run preview` | Serve the production build |
 
 Function tests (Deno):
@@ -133,7 +145,7 @@ Function tests (Deno):
 cd supabase/functions && deno test --allow-env --no-lock process-note/
 ```
 
-CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests: lint and build (with typecheck) with bun, and `deno check` plus `deno test` in `supabase/functions`.
+CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests: lint, client tests and build (with typecheck) with bun, and `deno check` plus `deno test` in `supabase/functions`.
 
 ## Security
 
