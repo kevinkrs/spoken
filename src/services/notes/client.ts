@@ -1,6 +1,6 @@
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
-import systemPrompt from '../../assets/note-prompt.md?raw'
-import type { GeminiNoteRequest, GeminiNoteResponse } from './types'
+import type { NoteRequest, NoteResponse } from './types'
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -17,8 +17,8 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 export async function processAudioNote(
-  request: GeminiNoteRequest,
-): Promise<GeminiNoteResponse> {
+  request: NoteRequest,
+): Promise<NoteResponse> {
   const audio_base64 = await blobToBase64(request.audioBlob)
   const mime_type = request.audioBlob.type || 'audio/webm'
 
@@ -26,18 +26,19 @@ export async function processAudioNote(
     body: {
       audio_base64,
       mime_type,
-      system_prompt: systemPrompt,
-      structure: request.structure,
+      template: request.template,
     },
   })
 
   if (error) {
-    throw new Error(`Gemini processing failed: ${error.message}`)
+    // The function returns short, user-safe messages such as "Daily note limit reached".
+    const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null
+    throw new Error(body?.error ?? `Note processing failed: ${error.message}`)
   }
 
-  const response = data as GeminiNoteResponse
+  const response = data as NoteResponse
   if (!response.title || !response.structured_transcript) {
-    throw new Error('Invalid response from Gemini: missing title or structured_transcript')
+    throw new Error('Invalid response from note processing: missing title or structured_transcript')
   }
 
   return response

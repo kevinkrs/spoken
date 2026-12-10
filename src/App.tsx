@@ -5,7 +5,8 @@ import { Recorder } from './components/Recorder'
 import { NoteList } from './components/NoteList'
 import { useCallback } from 'react'
 import { useNotes } from './hooks/useNotes'
-import { processAudioNote } from './services/gemini/client'
+import { processAudioNote } from './services/notes/client'
+import type { NoteTemplate } from './services/notes/types'
 import type { Note } from './types/note'
 import type { RecorderResult } from './hooks/useRecorder'
 
@@ -78,17 +79,17 @@ function AppShell() {
   const { notes, isLoading: isLoadingNotes, error: notesError, createNote, deleteNote } = useNotes(user?.id)
 
   const handleRecordingFinished = useCallback(
-    async (result: RecorderResult) => {
+    async (result: RecorderResult, template: NoteTemplate) => {
       if (result.audioBlob.size === 0) {
         throw new Error('No audio was recorded.')
       }
 
-      const geminiResponse = await processAudioNote({ audioBlob: result.audioBlob })
+      const noteResponse = await processAudioNote({ audioBlob: result.audioBlob, template })
 
       await createNote({
-        structured_transcript: geminiResponse.structured_transcript,
+        structured_transcript: noteResponse.structured_transcript,
         durationSeconds: result.durationSeconds,
-        title: geminiResponse.title,
+        title: noteResponse.title,
       })
     },
     [createNote],

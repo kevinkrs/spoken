@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useRecorder, type RecorderResult } from '../hooks/useRecorder'
+import { NOTE_TEMPLATES, type NoteTemplate } from '../services/notes/types'
 
 type RecorderProps = {
-  onCreateNote: (result: RecorderResult) => Promise<void> | void
+  onCreateNote: (result: RecorderResult, template: NoteTemplate) => Promise<void> | void
 }
 
 export function Recorder({ onCreateNote }: RecorderProps) {
+  const [template, setTemplate] = useState<NoteTemplate>('todo')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -14,7 +16,7 @@ export function Recorder({ onCreateNote }: RecorderProps) {
       try {
         setIsSubmitting(true)
         setSubmitError(null)
-        await onCreateNote(result)
+        await onCreateNote(result, template)
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Something went wrong while saving the note.'
@@ -46,7 +48,7 @@ export function Recorder({ onCreateNote }: RecorderProps) {
         </div>
       </header>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-3">
           <span
             className={`inline-flex h-3 w-3 items-center justify-center ${
@@ -71,7 +73,23 @@ export function Recorder({ onCreateNote }: RecorderProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center gap-2 self-end sm:self-auto lg:self-end">
+          <label className="sr-only" htmlFor="note-template">
+            Note template
+          </label>
+          <select
+            id="note-template"
+            value={template}
+            onChange={(event) => setTemplate(event.target.value as NoteTemplate)}
+            disabled={isRecording || isProcessing}
+            className="rounded-none border border-retro-cyan/40 bg-retro-black px-2 py-2 font-pixel text-[8px] text-retro-cyan transition hover:border-retro-cyan focus:border-retro-cyan focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:text-[10px]"
+          >
+            {NOTE_TEMPLATES.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
           {isRecording ? (
             <>
               <button
