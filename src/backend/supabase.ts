@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabaseClient'
+import { supabase } from './supabaseClient'
 import type { NoteResponse } from '../services/notes/types'
 import type { Note } from '../types/note'
 import type { Backend } from './types'
