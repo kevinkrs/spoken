@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { User } from '@supabase/supabase-js'
+import type { User } from '../backend/types'
 
 export type AuthContextValue = {
   user: User | null
