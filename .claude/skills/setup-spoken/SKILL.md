@@ -101,7 +101,7 @@ Check each with `--version` and report what is missing; the user installs it.
 
 ## 7. Optional: GitHub Pages
 
-1. Repo variables (not secrets; they ship to the browser), each after the user's yes: `gh variable set VITE_SUPABASE_URL --body <url>`, same for `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`.
+1. Repo variables (not secrets; they ship to the browser), each after the user's yes: `gh variable set VITE_BACKEND --body supabase` (without it Pages builds the `mock` demo), `gh variable set VITE_SUPABASE_URL --body <url>`, same for `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`.
 2. Settings > Pages > Source: GitHub Actions. `.github/workflows/pages.yml` builds and deploys on every push to `main`.
 3. A repo not named `spoken` changes `base` in `vite.config.ts` to `/<repo>/`.
 4. Hosted Supabase: add the Pages URL under Authentication > URL Configuration (Site URL and redirect URLs).

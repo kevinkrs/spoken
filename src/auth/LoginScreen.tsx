@@ -6,7 +6,7 @@ type Mode = 'sign-in' | 'sign-up'
 const SIGNUP_ENABLED = import.meta.env.VITE_ENABLE_SIGNUP === 'true'
 
 export function LoginScreen() {
-  const { signInWithEmailPassword, signUpWithEmailPassword, signInWithGoogle, isLoading } =
+  const { signInWithEmailPassword, signUpWithEmailPassword, signInWithGoogle, signInDemo, isLoading } =
     useAuth()
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
@@ -46,13 +46,33 @@ export function LoginScreen() {
     }
   }
 
+  const handleDemo = async () => {
+    setSubmitting(true)
+    await signInDemo?.()
+  }
+
   const isDisabled = submitting || isLoading
 
   return (
     <div className="flex items-center justify-center min-h-[calc(100vh-5rem)] px-4 pb-10">
       <div className="relative w-full max-w-md pixel-border rounded-none bg-retro-dark p-6 scanlines">
         <div className="relative z-10">
-          {checkEmail ? (
+          {signInDemo ? (<>
+          <h1 className="mb-1 font-pixel text-base text-retro-cyan sm:text-lg">
+            {'>'} Welcome
+          </h1>
+          <p className="mb-6 font-body text-sm text-gray-500">
+            No account needed. Record a note and get a sample reply.
+          </p>
+          <button
+            className="pixel-btn w-full rounded-none border-2 border-retro-cyan bg-retro-cyan/10 px-3 py-2.5 font-pixel text-[10px] text-retro-cyan shadow-pixel transition hover:bg-retro-cyan/20 disabled:cursor-not-allowed disabled:opacity-60 sm:text-xs"
+            type="button"
+            onClick={handleDemo}
+            disabled={isDisabled}
+          >
+            [TRY THE DEMO]
+          </button>
+          </>) : checkEmail ? (
             <div className="py-4 text-center space-y-4">
               <h1 className="font-pixel text-base text-retro-green sm:text-lg">
                 {'>'} Check your email

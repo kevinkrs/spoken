@@ -110,6 +110,12 @@ function AppShell() {
         </span>
       </header>
 
+      {backend.signInDemo && (
+        <p className="mx-auto -mt-2 mb-3 max-w-5xl px-4 font-body text-[10px] uppercase tracking-widest text-retro-yellow">
+          Demo — canned replies, your audio and notes stay in your browser
+        </p>
+      )}
+
       <main className="mx-auto max-w-5xl px-4 pb-10">
         {isLoading ? (
           <div className="pixel-border rounded-none bg-retro-dark p-6 text-center">
