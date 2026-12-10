@@ -5,7 +5,7 @@ export function getSampleNotes(userId: string): Omit<Note, 'id'>[] {
   return [
     {
       user_id: userId,
-      title: 'Welcome to Project X!',
+      title: 'Welcome to Spoken!',
       structured_transcript: `This is a sample note for you to get started, describing the design system of the app.
       Going with a **retro 8-bit aesthetic** for the UI.
 

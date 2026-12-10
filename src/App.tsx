@@ -1,4 +1,5 @@
-import { AuthProvider, useAuth } from './auth/AuthProvider'
+import { AuthProvider } from './auth/AuthProvider'
+import { useAuth } from './auth/useAuth'
 import { LoginScreen } from './auth/LoginScreen'
 import { Recorder } from './components/Recorder'
 import { NoteList } from './components/NoteList'
@@ -99,7 +100,7 @@ function AppShell() {
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
         <div className="flex items-center gap-3">
           <span className="font-pixel text-xs text-retro-cyan sm:text-sm">
-            {'>'} project-x
+            {'>'} Spoken
           </span>
           <span className="retro-blink font-pixel text-xs text-retro-cyan">_</span>
         </div>
