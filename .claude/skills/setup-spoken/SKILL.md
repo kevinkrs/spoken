@@ -1,6 +1,6 @@
 ---
 name: setup-spoken
-description: Set up a new Spoken instance (Supabase backend, process-note function, model provider, web client) on a hosted Supabase project or a fully local stack. Use when the user wants to install, self-host, configure or deploy Spoken.
+description: Set up a new Spoken instance (Supabase or Convex backend, model provider, web client) on a hosted project, a self-hosted Convex backend or a fully local stack. Use when the user wants to install, self-host, configure or deploy Spoken.
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,7 @@ Walk the user through a working Spoken instance: a signed-in user records a note
 
 Ask both questions in one message:
 
-1. **Backend:** hosted Supabase project (new or existing), or fully local (`supabase start` in Docker)?
+1. **Backend:** hosted Supabase project (new or existing), fully local Supabase (`supabase start` in Docker), or Convex (local without an account, Convex cloud, or self-hosted)? Convex has no Google sign-in and no password reset; the email is the username and is not verified.
 2. **Model provider.** Gemini takes audio directly (audio-native, one call); the others transcribe first, then send the text to the LLM (two-step).
 
 | Choice | `LLM_PROVIDER` | Secrets to fill |
@@ -28,7 +28,7 @@ Ask both questions in one message:
 | Anthropic + STT | `anthropic` | `ANTHROPIC_API_KEY`, `STT_PROVIDER` + its key |
 | Local Ollama + whisper.cpp | `ollama` | `OLLAMA_URL`, `OLLAMA_MODEL`, `STT_PROVIDER=whisper-local`, `WHISPER_URL` |
 
-`STT_PROVIDER` is `openai` (needs `OPENAI_API_KEY`), `groq` (needs `GROQ_API_KEY`) or `whisper-local` (needs `WHISPER_URL`). Every variable is documented in `supabase/functions/.env.example`.
+`STT_PROVIDER` is `openai` (needs `OPENAI_API_KEY`), `groq` (needs `GROQ_API_KEY`) or `whisper-local` (needs `WHISPER_URL`). Every variable is documented in `supabase/functions/.env.example`; Convex uses the same names.
 
 **Done when** both answers are recorded.
 
@@ -36,7 +36,8 @@ Ask both questions in one message:
 
 Check each with `--version` and report what is missing; the user installs it.
 
-- `bun` (web client) and `supabase` CLI. Commands below are CLI v3; on v2 use `--linked` where this file says `--remote`.
+- `bun` (web client). Supabase: the `supabase` CLI. Convex: Node.js for `npx convex`, and Docker only when self-hosting.
+- Supabase CLI: Commands below are CLI v3; on v2 use `--linked` where this file says `--remote`.
 - Docker (or OrbStack): local mode only.
 - `deno`: optional, only to run the function tests.
 - Ollama: `ollama pull <model>` and a running `ollama serve`.
@@ -44,6 +45,8 @@ Check each with `--version` and report what is missing; the user installs it.
 - Ollama and whisper.cpp in hosted mode: the hosted function must reach them on a public URL; `host.docker.internal` works only for the local stack.
 
 **Done when** every tool the chosen path needs prints a version.
+
+For Convex, follow [Convex path](#convex-path) instead of steps 3 to 5, then continue with step 6.
 
 ## 3. Backend
 
@@ -90,18 +93,37 @@ Check each with `--version` and report what is missing; the user installs it.
 
 **Done when** `.env.local` holds both values, one user exists and, on a hosted project, the user confirms "Allow new users to sign up" is off (or that they chose open signup).
 
+## Convex path
+
+Replaces steps 3 to 5. Remote changes still need a yes in chat: on a cloud or self-hosted deployment, show each `npx convex env set` and `npx convex deploy` command first.
+
+1. Deployment:
+   - Local, no account: the user runs `npx convex dev` and picks "Start without an account (run Convex locally)". In a non-interactive shell, `CONVEX_AGENT_MODE=anonymous npx convex dev`. The backend runs only while `npx convex dev` runs; leave it running in its own terminal.
+   - Convex cloud: the user runs `npx convex login` themselves, then `npx convex dev` creates the project and a dev deployment.
+   - Self-hosted: the user starts the backend from the [self-hosting guide](https://github.com/convex/convex-backend/blob/main/self-hosted/README.md) (`docker compose up`, then `docker compose exec backend ./generate_admin_key.sh`) and puts `CONVEX_SELF_HOSTED_URL` and `CONVEX_SELF_HOSTED_ADMIN_KEY` into `.env.local` themselves. Then `npx convex dev`.
+
+   `npx convex dev` pushes `convex/` and writes `VITE_CONVEX_URL` to `.env.local`.
+2. Environment variables: `npx convex env set LLM_PROVIDER <provider>`, the provider variables from step 1, and `npx convex env set ENABLE_SIGNUP true` (sign-up is closed without it). For secrets, the user runs `npx convex env set NAME` without a value and types it at the prompt, so it stays out of the chat and the shell history. Never run `npx convex env list --include-values`. A local deployment reaches Ollama and whisper.cpp on `127.0.0.1`; cloud deployments need public URLs.
+3. Client: add `VITE_BACKEND=convex` and `VITE_ENABLE_SIGNUP=true` to `.env.local`.
+4. First user: sign up in the app (step 6). Then, unless the user wants open signup, `npx convex env remove ENABLE_SIGNUP` and set `VITE_ENABLE_SIGNUP=false`.
+5. Production on Convex cloud: after the user's yes, `npx convex deploy`, then the same `env set` commands with `--prod`. Build the client with the production `VITE_CONVEX_URL`.
+
+Keep `MAX_AUDIO_MB` at 10 or lower: Convex actions have 64 MiB of memory.
+
+**Done when** `npx convex dev` reports "Convex functions ready!", `npx convex env list` shows `LLM_PROVIDER`, `ENABLE_SIGNUP` and the provider names, and `.env.local` holds `VITE_BACKEND=convex` and `VITE_CONVEX_URL`.
+
 ## 6. Run and smoke test
 
 1. `bun install && bun run dev`, then open `http://localhost:5173/spoken/` (`base` in `vite.config.ts` is `/spoken/`).
 2. Sign in. A welcome note appears on first login.
 3. Pick the `todo` template, record "Buy milk and call Sam tomorrow", stop.
-4. Failures: local logs come from the `supabase functions serve` terminal, or `docker logs` of the `supabase_edge_runtime_*` container when the stack serves the function; hosted logs are in Dashboard > Edge Functions > process-note > Logs. The client only sees short messages ("Daily note limit reached" is a 429).
+4. Failures on Convex: `npx convex logs`, or the dashboard (`npx convex dashboard`). On Supabase, local logs come from the `supabase functions serve` terminal, or `docker logs` of the `supabase_edge_runtime_*` container when the stack serves the function; hosted logs are in Dashboard > Edge Functions > process-note > Logs. The client only sees short messages ("Daily note limit reached"; Supabase sends it as a 429, Convex has no status codes).
 
 **Done when** a new note with a title and a markdown list appears and survives a page reload.
 
 ## 7. Optional: GitHub Pages
 
-1. Repo variables (not secrets; they ship to the browser), each after the user's yes: `gh variable set VITE_BACKEND --body supabase` (without it Pages builds the `mock` demo), `gh variable set VITE_SUPABASE_URL --body <url>`, same for `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`.
+1. Repo variables (not secrets; they ship to the browser), each after the user's yes: `gh variable set VITE_BACKEND --body supabase` (or `convex`; without it Pages builds the `mock` demo), `gh variable set VITE_SUPABASE_URL --body <url>`, same for `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_ENABLE_SIGNUP`. Convex: `VITE_CONVEX_URL` instead of the two Supabase variables; a local deployment does not work from Pages.
 2. Settings > Pages > Source: GitHub Actions. `.github/workflows/pages.yml` builds and deploys on every push to `main`.
 3. A repo not named `spoken` changes `base` in `vite.config.ts` to `/<repo>/`.
 4. Hosted Supabase: add the Pages URL under Authentication > URL Configuration (Site URL and redirect URLs).

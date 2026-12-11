@@ -23,8 +23,8 @@ export function LoginScreen() {
       if (mode === 'sign-in') {
         await signInWithEmailPassword(email, password)
       } else {
-        await signUpWithEmailPassword(email, password)
-        setCheckEmail(true)
+        const { confirmEmail } = await signUpWithEmailPassword(email, password)
+        setCheckEmail(confirmEmail)
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong'
@@ -38,7 +38,7 @@ export function LoginScreen() {
     setError(null)
     setSubmitting(true)
     try {
-      await signInWithGoogle()
+      await signInWithGoogle?.()
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong'
       setError(message)
@@ -150,6 +150,7 @@ export function LoginScreen() {
             </button>
           </form>
 
+          {signInWithGoogle && (<>
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-retro-cyan/15" />
             <span className="font-pixel text-[8px] text-gray-600">or</span>
@@ -164,6 +165,7 @@ export function LoginScreen() {
           >
             [CONTINUE WITH GOOGLE]
           </button>
+          </>)}
 
           {SIGNUP_ENABLED && (
             <button

@@ -2,4 +2,6 @@
 export const backend =
   import.meta.env.VITE_BACKEND === 'mock'
     ? (await import('./mock')).createMockBackend(localStorage)
-    : (await import('./supabase')).supabaseBackend
+    : import.meta.env.VITE_BACKEND === 'convex'
+      ? (await import('./convex')).convexBackend
+      : (await import('./supabase')).supabaseBackend
