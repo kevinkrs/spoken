@@ -55,3 +55,7 @@ Guidelines for the structured transcript:
 - Fix obvious filler words and false starts, but preserve the speaker's meaning and tone.
 - End with a short \`## Takeaways\` list only if the speaker states intentions or lessons.`,
 }
+
+/** The prompt for a client-sent template id, or undefined; own keys only, so "__proto__" or "toString" never match. */
+export const templatePrompt = (id: unknown): string | undefined =>
+  typeof id === "string" && Object.hasOwn(TEMPLATES, id) ? TEMPLATES[id] : undefined
