@@ -1,4 +1,4 @@
-import { type Audio, env } from "./note.ts"
+import { type Audio, type ProviderConfig, required } from "./note.ts"
 
 // OpenAI-style endpoints pick the decoder from the file extension, so "audio/webm;codecs=opus" must become "note.webm".
 const EXTENSIONS: Record<string, string> = { mpeg: "mp3", "x-m4a": "m4a", "x-wav": "wav", wave: "wav" }
@@ -18,8 +18,8 @@ async function postForm(url: string, headers: Record<string, string>, form: Form
 }
 
 /** `fallback` is the STT provider implied by the LLM provider (openai), if any. */
-export function transcribe(audio: Audio, fallback?: string): Promise<string> {
-  const provider = Deno.env.get("STT_PROVIDER") || fallback
+export function transcribe(config: ProviderConfig, audio: Audio, fallback?: string): Promise<string> {
+  const provider = config("STT_PROVIDER") || fallback
   const form = new FormData()
   form.append("file", audioFile(audio))
 
@@ -27,19 +27,19 @@ export function transcribe(audio: Audio, fallback?: string): Promise<string> {
     case "openai":
       form.append("model", "gpt-transcribe")
       return postForm("https://api.openai.com/v1/audio/transcriptions", {
-        Authorization: `Bearer ${env("OPENAI_API_KEY")}`,
+        Authorization: `Bearer ${required(config, "OPENAI_API_KEY")}`,
       }, form)
     case "groq":
       form.append("model", "whisper-large-v3-turbo")
       return postForm("https://api.groq.com/openai/v1/audio/transcriptions", {
-        Authorization: `Bearer ${env("GROQ_API_KEY")}`,
+        Authorization: `Bearer ${required(config, "GROQ_API_KEY")}`,
       }, form)
     case "whisper-local":
       form.append("response_format", "json")
-      return postForm(`${env("WHISPER_URL").replace(/\/$/, "")}/inference`, {}, form)
+      return postForm(`${required(config, "WHISPER_URL").replace(/\/$/, "")}/inference`, {}, form)
     default:
       throw new Error(
-        `STT_PROVIDER must be one of openai, groq, whisper-local for LLM_PROVIDER=${Deno.env.get("LLM_PROVIDER")} (got ${provider})`,
+        `STT_PROVIDER must be one of openai, groq, whisper-local for LLM_PROVIDER=${config("LLM_PROVIDER")} (got ${provider})`,
       )
   }
 }
