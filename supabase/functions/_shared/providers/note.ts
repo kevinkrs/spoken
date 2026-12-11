@@ -2,6 +2,24 @@ export type Audio = { base64: string; mimeType: string }
 export type Note = { title: string; structured_transcript: string }
 export type Result = { note: Note; inputTokens: number; outputTokens: number }
 
+export type ConfigName =
+  | "LLM_PROVIDER"
+  | "LLM_MODEL"
+  | "STT_PROVIDER"
+  | "GCLOUD_PROJECT"
+  | "GCLOUD_REGION"
+  | "GOOGLE_SERVICE_ACCOUNT_KEY"
+  | "GEMINI_API_KEY"
+  | "OPENAI_API_KEY"
+  | "ANTHROPIC_API_KEY"
+  | "GROQ_API_KEY"
+  | "OLLAMA_URL"
+  | "OLLAMA_MODEL"
+  | "WHISPER_URL"
+
+/** Reads a setting by its env var name, so each runtime passes its own env lookup, e.g. `(name) => Deno.env.get(name)`. */
+export type ProviderConfig = (name: ConfigName) => string | undefined
+
 export const NOTE_SCHEMA = {
   type: "object",
   properties: {
@@ -12,8 +30,8 @@ export const NOTE_SCHEMA = {
   additionalProperties: false,
 }
 
-export function env(name: string): string {
-  const value = Deno.env.get(name)
+export function required(config: ProviderConfig, name: ConfigName): string {
+  const value = config(name)
   if (!value) throw new Error(`Missing env ${name}`)
   return value
 }
