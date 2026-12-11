@@ -18,6 +18,9 @@ jobs:
       - run: bun run lint
       - run: bun run test
       - run: bun run build
+      # convex/_generated is committed, because codegen needs a deployment; this typechecks the functions against it.
+      - run: bunx tsc -p convex
+      - run: bun test ./convex
 
   functions:
     runs-on: ubuntu-latest
