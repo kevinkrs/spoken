@@ -5,11 +5,11 @@ import { ollama } from "./ollama.ts"
 import { openai } from "./openai.ts"
 import { transcribe } from "./stt.ts"
 
-export { type ProviderConfig, providerConfig } from "./note.ts"
+export type { ConfigName, ProviderConfig } from "./note.ts"
 
 /** Picks the provider from LLM_PROVIDER. Gemini takes audio directly; the others transcribe first. */
 export async function processNote(config: ProviderConfig, audio: Audio, systemPrompt: string): Promise<Result> {
-  const provider = config.LLM_PROVIDER || "gemini-vertex"
+  const provider = config("LLM_PROVIDER") || "gemini-vertex"
   switch (provider) {
     case "gemini-vertex":
       return await geminiVertex(config, audio, systemPrompt)

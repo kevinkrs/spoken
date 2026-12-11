@@ -40,7 +40,7 @@ function parseResponse(data: GeminiResponse): Result {
 }
 
 export async function geminiStudio(config: ProviderConfig, audio: Audio, systemPrompt: string): Promise<Result> {
-  const model = config.LLM_MODEL || DEFAULT_MODEL
+  const model = config("LLM_MODEL") || DEFAULT_MODEL
   const data = await postJson(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     { "x-goog-api-key": required(config, "GEMINI_API_KEY") },
@@ -50,10 +50,10 @@ export async function geminiStudio(config: ProviderConfig, audio: Audio, systemP
 }
 
 export async function geminiVertex(config: ProviderConfig, audio: Audio, systemPrompt: string): Promise<Result> {
-  const model = config.LLM_MODEL || DEFAULT_MODEL
+  const model = config("LLM_MODEL") || DEFAULT_MODEL
   const project = required(config, "GCLOUD_PROJECT")
   // gemini-3.8-flash is served from global (and us/eu multi-regions), which has no region prefix in the host.
-  const region = config.GCLOUD_REGION || "global"
+  const region = config("GCLOUD_REGION") || "global"
   const host = region === "global" ? "aiplatform.googleapis.com" : `${region}-aiplatform.googleapis.com`
   const data = await postJson(
     `https://${host}/v1/projects/${project}/locations/${region}/publishers/google/models/${model}:generateContent`,

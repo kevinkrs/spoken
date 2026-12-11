@@ -5,7 +5,7 @@ export async function ollama(config: ProviderConfig, transcript: string, systemP
     `${required(config, "OLLAMA_URL").replace(/\/$/, "")}/api/chat`,
     {},
     {
-      model: config.LLM_MODEL || config.OLLAMA_MODEL || "llama3.2",
+      model: config("LLM_MODEL") || config("OLLAMA_MODEL") || "llama3.2",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: transcriptMessage(transcript) },

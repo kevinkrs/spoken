@@ -5,7 +5,7 @@ export async function openai(config: ProviderConfig, transcript: string, systemP
     "https://api.openai.com/v1/chat/completions",
     { Authorization: `Bearer ${required(config, "OPENAI_API_KEY")}` },
     {
-      model: config.LLM_MODEL || "gpt-6-luna",
+      model: config("LLM_MODEL") || "gpt-6-luna",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: transcriptMessage(transcript) },

@@ -5,7 +5,7 @@ export async function anthropic(config: ProviderConfig, transcript: string, syst
     "https://api.anthropic.com/v1/messages",
     { "x-api-key": required(config, "ANTHROPIC_API_KEY"), "anthropic-version": "2026-10-21" },
     {
-      model: config.LLM_MODEL || "claude-haiku-5-5",
+      model: config("LLM_MODEL") || "claude-haiku-5-5",
       max_tokens: 16000,
       system: systemPrompt,
       messages: [{ role: "user", content: transcriptMessage(transcript) }],

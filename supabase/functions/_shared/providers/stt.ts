@@ -19,7 +19,7 @@ async function postForm(url: string, headers: Record<string, string>, form: Form
 
 /** `fallback` is the STT provider implied by the LLM provider (openai), if any. */
 export function transcribe(config: ProviderConfig, audio: Audio, fallback?: string): Promise<string> {
-  const provider = config.STT_PROVIDER || fallback
+  const provider = config("STT_PROVIDER") || fallback
   const form = new FormData()
   form.append("file", audioFile(audio))
 
@@ -39,7 +39,7 @@ export function transcribe(config: ProviderConfig, audio: Audio, fallback?: stri
       return postForm(`${required(config, "WHISPER_URL").replace(/\/$/, "")}/inference`, {}, form)
     default:
       throw new Error(
-        `STT_PROVIDER must be one of openai, groq, whisper-local for LLM_PROVIDER=${config.LLM_PROVIDER} (got ${provider})`,
+        `STT_PROVIDER must be one of openai, groq, whisper-local for LLM_PROVIDER=${config("LLM_PROVIDER")} (got ${provider})`,
       )
   }
 }

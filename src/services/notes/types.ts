@@ -1,4 +1,4 @@
-// Must match the template ids in supabase/functions/process-note/templates.ts.
+// Must match the template ids in supabase/functions/_shared/templates.ts.
 export const NOTE_TEMPLATES = ['todo', 'meeting', 'journal'] as const
 export type NoteTemplate = (typeof NOTE_TEMPLATES)[number]
 

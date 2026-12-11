@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js"
-import { processNote, providerConfig } from "../_shared/providers/index.ts"
+import { processNote } from "../_shared/providers/index.ts"
 import { TEMPLATES } from "../_shared/templates.ts"
 
 const CORS = {
@@ -106,7 +106,7 @@ export async function handler(req: Request): Promise<Response> {
     let result
     try {
       result = await processNote(
-        providerConfig((name) => Deno.env.get(name)),
+        (name) => Deno.env.get(name),
         { base64: audio_base64, mimeType: mime_type },
         TEMPLATES[template],
       )
