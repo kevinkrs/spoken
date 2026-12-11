@@ -5,7 +5,11 @@ const EXTENSIONS: Record<string, string> = { mpeg: "mp3", "x-m4a": "m4a", "x-wav
 
 function audioFile(audio: Audio): File {
   const subtype = audio.mimeType.split(";")[0].split("/")[1] ?? "webm"
-  const bytes = Uint8Array.from(atob(audio.base64), (c) => c.charCodeAt(0))
+  // A plain loop: Uint8Array.from(string, fn) builds an intermediate array of every byte, which runs a
+  // 64 MiB Convex action out of memory on a few MB of audio.
+  const binary = atob(audio.base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
   return new File([bytes], `note.${EXTENSIONS[subtype] ?? subtype}`, { type: audio.mimeType })
 }
 
