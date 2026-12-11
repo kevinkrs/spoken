@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js"
 import { processNote } from "../_shared/providers/index.ts"
-import { TEMPLATES } from "../_shared/templates.ts"
+import { isAudioMime, numberEnv as readNumber } from "../_shared/limits.ts"
+import { templatePrompt } from "../_shared/templates.ts"
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -10,13 +11,7 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } })
 
-/** Throws on a non-numeric or negative value, so a bad config fails closed instead of disabling the check. */
-function numberEnv(name: string, fallback: number): number {
-  const raw = Deno.env.get(name) || String(fallback)
-  const value = Number(raw)
-  if (!Number.isFinite(value) || value < 0) throw new Error(`${name} must be a non-negative number (got ${raw})`)
-  return value
-}
+const numberEnv = (name: string, fallback: number) => readNumber((n) => Deno.env.get(n), name, fallback)
 
 /** Reads the body as text up to maxBytes; returns null and cancels the stream once it passes the cap. */
 async function readCapped(req: Request, maxBytes: number): Promise<string | null> {
@@ -68,10 +63,11 @@ export async function handler(req: Request): Promise<Response> {
     if (typeof audio_base64 !== "string" || !audio_base64 || typeof mime_type !== "string") {
       return json({ error: "Missing required fields" }, 400)
     }
-    if (typeof template !== "string" || !Object.hasOwn(TEMPLATES, template)) {
+    const systemPrompt = templatePrompt(template)
+    if (!systemPrompt) {
       return json({ error: "Unknown template" }, 400)
     }
-    if (!/^audio\/[\w.+-]+(;.*)?$/.test(mime_type)) {
+    if (!isAudioMime(mime_type)) {
       return json({ error: "Unsupported audio type" }, 415)
     }
     if (audio_base64.length * 0.75 > maxBytes) {
@@ -108,7 +104,7 @@ export async function handler(req: Request): Promise<Response> {
       result = await processNote(
         (name) => Deno.env.get(name),
         { base64: audio_base64, mimeType: mime_type },
-        TEMPLATES[template],
+        systemPrompt,
       )
     } catch (err) {
       await refund()
