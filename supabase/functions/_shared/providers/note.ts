@@ -2,6 +2,45 @@ export type Audio = { base64: string; mimeType: string }
 export type Note = { title: string; structured_transcript: string }
 export type Result = { note: Note; inputTokens: number; outputTokens: number }
 
+/** Provider settings as plain values, so any runtime can pass them in. Each field is named after its env var. */
+export type ProviderConfig = {
+  LLM_PROVIDER?: string
+  LLM_MODEL?: string
+  STT_PROVIDER?: string
+  GCLOUD_PROJECT?: string
+  GCLOUD_REGION?: string
+  GOOGLE_SERVICE_ACCOUNT_KEY?: string
+  GEMINI_API_KEY?: string
+  OPENAI_API_KEY?: string
+  ANTHROPIC_API_KEY?: string
+  GROQ_API_KEY?: string
+  OLLAMA_URL?: string
+  OLLAMA_MODEL?: string
+  WHISPER_URL?: string
+}
+
+// A Record over every key, so the compiler flags a config field missing from this list.
+const CONFIG_KEYS: Record<keyof ProviderConfig, true> = {
+  LLM_PROVIDER: true,
+  LLM_MODEL: true,
+  STT_PROVIDER: true,
+  GCLOUD_PROJECT: true,
+  GCLOUD_REGION: true,
+  GOOGLE_SERVICE_ACCOUNT_KEY: true,
+  GEMINI_API_KEY: true,
+  OPENAI_API_KEY: true,
+  ANTHROPIC_API_KEY: true,
+  GROQ_API_KEY: true,
+  OLLAMA_URL: true,
+  OLLAMA_MODEL: true,
+  WHISPER_URL: true,
+}
+
+/** Builds the config from the runtime's env, e.g. `providerConfig((name) => Deno.env.get(name))`. */
+export function providerConfig(getEnv: (name: string) => string | undefined): ProviderConfig {
+  return Object.fromEntries(Object.keys(CONFIG_KEYS).map((name) => [name, getEnv(name)]))
+}
+
 export const NOTE_SCHEMA = {
   type: "object",
   properties: {
@@ -12,8 +51,8 @@ export const NOTE_SCHEMA = {
   additionalProperties: false,
 }
 
-export function env(name: string): string {
-  const value = Deno.env.get(name)
+export function required(config: ProviderConfig, name: keyof ProviderConfig): string {
+  const value = config[name]
   if (!value) throw new Error(`Missing env ${name}`)
   return value
 }

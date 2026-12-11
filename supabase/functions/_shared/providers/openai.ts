@@ -1,11 +1,11 @@
-import { env, NOTE_SCHEMA, parseNote, postJson, type Result, transcriptMessage } from "./note.ts"
+import { NOTE_SCHEMA, parseNote, postJson, type ProviderConfig, required, type Result, transcriptMessage } from "./note.ts"
 
-export async function openai(transcript: string, systemPrompt: string): Promise<Result> {
+export async function openai(config: ProviderConfig, transcript: string, systemPrompt: string): Promise<Result> {
   const data = await postJson(
     "https://api.openai.com/v1/chat/completions",
-    { Authorization: `Bearer ${env("OPENAI_API_KEY")}` },
+    { Authorization: `Bearer ${required(config, "OPENAI_API_KEY")}` },
     {
-      model: Deno.env.get("LLM_MODEL") || "gpt-6-luna",
+      model: config.LLM_MODEL || "gpt-6-luna",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: transcriptMessage(transcript) },

@@ -1,4 +1,4 @@
-import { type Audio, env, NOTE_SCHEMA, parseNote, postJson, type Result } from "./note.ts"
+import { type Audio, NOTE_SCHEMA, parseNote, postJson, type ProviderConfig, required, type Result } from "./note.ts"
 
 const DEFAULT_MODEL = "gemini-3.8-flash"
 
@@ -39,25 +39,25 @@ function parseResponse(data: GeminiResponse): Result {
   }
 }
 
-export async function geminiStudio(audio: Audio, systemPrompt: string): Promise<Result> {
-  const model = Deno.env.get("LLM_MODEL") || DEFAULT_MODEL
+export async function geminiStudio(config: ProviderConfig, audio: Audio, systemPrompt: string): Promise<Result> {
+  const model = config.LLM_MODEL || DEFAULT_MODEL
   const data = await postJson(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    { "x-goog-api-key": env("GEMINI_API_KEY") },
+    { "x-goog-api-key": required(config, "GEMINI_API_KEY") },
     requestBody(audio, systemPrompt, { responseJsonSchema: NOTE_SCHEMA }),
   )
   return parseResponse(data)
 }
 
-export async function geminiVertex(audio: Audio, systemPrompt: string): Promise<Result> {
-  const model = Deno.env.get("LLM_MODEL") || DEFAULT_MODEL
-  const project = env("GCLOUD_PROJECT")
+export async function geminiVertex(config: ProviderConfig, audio: Audio, systemPrompt: string): Promise<Result> {
+  const model = config.LLM_MODEL || DEFAULT_MODEL
+  const project = required(config, "GCLOUD_PROJECT")
   // gemini-3.8-flash is served from global (and us/eu multi-regions), which has no region prefix in the host.
-  const region = Deno.env.get("GCLOUD_REGION") || "global"
+  const region = config.GCLOUD_REGION || "global"
   const host = region === "global" ? "aiplatform.googleapis.com" : `${region}-aiplatform.googleapis.com`
   const data = await postJson(
     `https://${host}/v1/projects/${project}/locations/${region}/publishers/google/models/${model}:generateContent`,
-    { Authorization: `Bearer ${await getAccessToken()}` },
+    { Authorization: `Bearer ${await getAccessToken(required(config, "GOOGLE_SERVICE_ACCOUNT_KEY"))}` },
     requestBody(audio, systemPrompt, { responseSchema: VERTEX_SCHEMA }),
   )
   return parseResponse(data)
@@ -66,8 +66,8 @@ export async function geminiVertex(audio: Audio, systemPrompt: string): Promise<
 const base64url = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 
 /** Build a signed JWT and exchange it for an access token. */
-async function getAccessToken(): Promise<string> {
-  const key = JSON.parse(env("GOOGLE_SERVICE_ACCOUNT_KEY"))
+async function getAccessToken(serviceAccountKey: string): Promise<string> {
+  const key = JSON.parse(serviceAccountKey)
   const now = Math.floor(Date.now() / 1000)
   const header = { alg: "RS256", typ: "JWT" }
   const payload = {

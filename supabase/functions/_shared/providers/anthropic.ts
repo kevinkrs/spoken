@@ -1,11 +1,11 @@
-import { env, NOTE_SCHEMA, parseNote, postJson, type Result, transcriptMessage } from "./note.ts"
+import { NOTE_SCHEMA, parseNote, postJson, type ProviderConfig, required, type Result, transcriptMessage } from "./note.ts"
 
-export async function anthropic(transcript: string, systemPrompt: string): Promise<Result> {
+export async function anthropic(config: ProviderConfig, transcript: string, systemPrompt: string): Promise<Result> {
   const data = await postJson(
     "https://api.anthropic.com/v1/messages",
-    { "x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2026-10-21" },
+    { "x-api-key": required(config, "ANTHROPIC_API_KEY"), "anthropic-version": "2026-10-21" },
     {
-      model: Deno.env.get("LLM_MODEL") || "claude-haiku-5-5",
+      model: config.LLM_MODEL || "claude-haiku-5-5",
       max_tokens: 16000,
       system: systemPrompt,
       messages: [{ role: "user", content: transcriptMessage(transcript) }],
