@@ -36,7 +36,7 @@ flowchart LR
   B -->|"save / list / delete notes<br/>(Row Level Security)"| DB
 ```
 
-- The browser never sees a prompt or a provider key. It sends a template id; the prompts live in `supabase/functions/process-note/templates.ts`.
+- The browser never sees a prompt or a provider key. It sends a template id; the prompts live in `supabase/functions/_shared/templates.ts`.
 - The function counts each request through `record_note_usage`, an atomic upsert only the service role may call, and rejects requests over the daily limit with 429.
 - The browser writes the returned note to the `notes` table itself; RLS limits every user to their own rows.
 
@@ -142,7 +142,7 @@ Under Authentication > URL Configuration, set Site URL (your Pages URL, or `http
 Function tests (Deno):
 
 ```sh
-cd supabase/functions && deno test --allow-env --no-lock process-note/
+cd supabase/functions && deno test --allow-env --no-lock
 ```
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests: lint, client tests and build (with typecheck) with bun, and `deno check` plus `deno test` in `supabase/functions`.

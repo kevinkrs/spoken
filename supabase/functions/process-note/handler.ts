@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js"
-import { processNote } from "./providers/index.ts"
-import { TEMPLATES } from "./templates.ts"
+import { processNote } from "../_shared/providers/index.ts"
+import { TEMPLATES } from "../_shared/templates.ts"
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
