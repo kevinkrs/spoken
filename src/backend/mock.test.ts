@@ -30,10 +30,10 @@ describe('mock backend', () => {
     expect(seen).toEqual([DEMO_USER, null])
   })
 
-  test('password and Google sign-in are not available', async () => {
+  test('password sign-in and sign-up are not available', async () => {
     const backend = createMockBackend(memoryStorage(), 0)
     await expect(backend.signInWithEmailPassword('a@b.c', 'x')).rejects.toThrow('Not available in the demo.')
-    await expect(backend.signInWithGoogle()).rejects.toThrow('Not available in the demo.')
+    await expect(backend.signUpWithEmailPassword('a@b.c', 'x')).rejects.toThrow('Not available in the demo.')
   })
 
   test('seeds the welcome note and examples once, newest first', async () => {

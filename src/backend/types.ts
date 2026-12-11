@@ -12,8 +12,10 @@ export type Backend = {
   getUser: () => Promise<User | null>
   onAuthStateChange: (callback: (user: User | null) => void) => () => void
   signInWithEmailPassword: (email: string, password: string) => Promise<void>
-  signUpWithEmailPassword: (email: string, password: string) => Promise<void>
-  signInWithGoogle: () => Promise<void>
+  /** `confirmEmail` is true when the account waits for a confirmation link; otherwise the user is signed in. */
+  signUpWithEmailPassword: (email: string, password: string) => Promise<{ confirmEmail: boolean }>
+  /** Missing on backends without Google sign-in; the login screen then hides the button. */
+  signInWithGoogle?: () => Promise<void>
   /** Only the mock backend has it; the login screen then offers the demo instead of the sign-in form. */
   signInDemo?: () => Promise<void>
   signOut: () => Promise<void>

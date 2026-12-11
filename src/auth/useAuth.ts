@@ -5,8 +5,8 @@ export type AuthContextValue = {
   user: User | null
   isLoading: boolean
   signInWithEmailPassword: (email: string, password: string) => Promise<void>
-  signUpWithEmailPassword: (email: string, password: string) => Promise<void>
-  signInWithGoogle: () => Promise<void>
+  signUpWithEmailPassword: (email: string, password: string) => Promise<{ confirmEmail: boolean }>
+  signInWithGoogle?: () => Promise<void>
   signInDemo?: () => Promise<void>
   signOut: () => Promise<void>
 }

@@ -111,7 +111,6 @@ export function createMockBackend(storage: KeyValueStorage, replyDelayMs = 1200)
 
     signInWithEmailPassword: notAvailable,
     signUpWithEmailPassword: notAvailable,
-    signInWithGoogle: notAvailable,
     signInDemo: async () => setSession(DEMO_USER),
     signOut: async () => setSession(null),
 
